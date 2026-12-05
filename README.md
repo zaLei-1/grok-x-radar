@@ -9,6 +9,10 @@ Built for the workflow its author actually lives: tracking AI developer-tool
 news on X — quota resets, surprise limit changes, free-trial drops, new model
 releases — without doom-scrolling the timeline.
 
+**Live demo:** [zalei-1.github.io/grok-x-radar](https://zalei-1.github.io/grok-x-radar/) —
+an HTML report generated from the bundled sample posts with `--demo --html`
+(see [docs/index.html](docs/index.html)).
+
 ## Why
 
 Important things for developers now get announced (or quietly changed) in
@@ -89,6 +93,7 @@ with a clear error pointing you at demo mode — no stack traces.
 ```
 python -m grok_x_radar [-h] [--topic TOPIC] [--posts POSTS]
                        [--demo | --live] [--model MODEL] [--top N]
+                       [--html PATH]
 ```
 
 - `--topic` — what to brief on; also used to filter the posts file
@@ -99,6 +104,11 @@ python -m grok_x_radar [-h] [--topic TOPIC] [--posts POSTS]
   With neither flag, demo mode is used.
 - `--model` — Grok model for live mode (default `grok-4`, or `$XAI_MODEL`).
 - `--top` — number of notable posts to list in demo mode (default 3).
+- `--html PATH` — also write a self-contained HTML report of the brief
+  (inline CSS, no external assets) to `PATH`: topic, generation time,
+  key themes with counts, sentiment summary and top posts. Works in both
+  modes; in `--live` mode the Grok brief text is included as well.
+  Example: `python -m grok_x_radar --topic "AI quota resets" --demo --html report.html`
 
 Bring your own posts: any JSON list in the sample format works, e.g.
 exports from an X search, a bookmarked-posts dump, or your own scraper.
@@ -114,10 +124,11 @@ python -m pytest tests/        # also pytest-compatible
 
 ```
 grok_x_radar/
-    radar.py    # post loading, topic filter, offline summarizer, Grok API client
+    radar.py    # post loading, topic filter, offline summarizer, HTML report, Grok API client
     cli.py      # argparse entry point
     __main__.py # python -m grok_x_radar
 examples/sample_posts.json
+docs/index.html # demo HTML report (the live-demo page above)
 tests/test_radar.py
 ```
 
@@ -126,7 +137,7 @@ tests/test_radar.py
 - Live X search backend (fetch posts by topic instead of reading a file)
 - Scheduled briefs: cron-friendly `--since` window + Markdown file output
 - Multi-topic watchlist config for the tools/accounts you follow
-- Optional HTML brief rendering for sharing
+- ~~Optional HTML brief rendering for sharing~~ — done, see `--html`
 
 ## License
 

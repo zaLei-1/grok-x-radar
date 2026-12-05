@@ -5,6 +5,7 @@ Runnable two ways:
     python tests/test_radar.py        # plain-python fallback runner
 """
 
+import html
 import json
 import sys
 import tempfile
@@ -12,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from grok_x_radar.cli import main as cli_main
 from grok_x_radar.radar import (
     Post,
     RadarError,
@@ -19,8 +21,10 @@ from grok_x_radar.radar import (
     build_prompt,
     filter_by_topic,
     load_posts,
+    render_html_report,
     summarize_offline,
     summarize_with_grok,
+    write_html_report,
 )
 
 SAMPLE = Path(__file__).resolve().parent.parent / "examples" / "sample_posts.json"
@@ -86,6 +90,50 @@ def test_post_from_dict_requires_text():
     except RadarError:
         return
     raise AssertionError("expected RadarError when 'text' is missing")
+
+
+def test_html_report_file_created():
+    posts = load_posts(SAMPLE)
+    with tempfile.TemporaryDirectory() as tmp:
+        out = write_html_report(posts, "AI quota resets", Path(tmp) / "report.html")
+        assert out.exists()
+        page = out.read_text(encoding="utf-8")
+    assert page.startswith("<!DOCTYPE html>")
+    assert "AI quota resets" in page
+    assert "<style>" in page  # self-contained: inline CSS, no external assets
+    assert "<link" not in page and "<script" not in page and "src=" not in page
+
+
+def test_html_report_contains_theme_data():
+    posts = load_posts(SAMPLE)
+    stats = analyze(posts)
+    page = render_html_report(stats, "AI quota resets")
+    assert stats.themes, "sample posts should produce at least one theme"
+    for theme, count in stats.themes:
+        assert html.escape(theme) in page  # theme names contain '&', escaped in HTML
+        assert f"{count} post(s)" in page
+    assert "positive" in page and "negative" in page and "neutral" in page
+    assert f"Posts analyzed: {stats.total}" in page
+    assert f"@{stats.notable[0].author}" in page
+
+
+def test_html_report_escapes_post_text():
+    posts = [Post(author='eve<x>', text='<script>alert("x")</script> & done', likes=7)]
+    page = render_html_report(analyze(posts), "safety <test>")
+    assert "&lt;script&gt;" in page
+    assert "<script>alert" not in page
+    assert "&lt;x&gt;" in page
+    assert "safety &lt;test&gt;" in page
+
+
+def test_cli_html_export_end_to_end():
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "brief.html"
+        rc = cli_main(["--topic", "AI quota resets", "--demo",
+                       "--posts", str(SAMPLE), "--html", str(out)])
+        assert rc == 0
+        assert out.exists()
+        assert "AI quota resets" in out.read_text(encoding="utf-8")
 
 
 if __name__ == "__main__":

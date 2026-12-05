@@ -2,6 +2,7 @@
 
 Examples:
     python -m grok_x_radar --topic "AI quota resets" --demo
+    python -m grok_x_radar --topic "AI quota resets" --demo --html report.html
     XAI_API_KEY=xai-... python -m grok_x_radar --topic "Grok" --live
 """
 
@@ -19,6 +20,7 @@ from .radar import (
     load_posts,
     summarize_offline,
     summarize_with_grok,
+    write_html_report,
 )
 
 
@@ -40,6 +42,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help=f"Grok model for --live mode (default: {DEFAULT_MODEL}).")
     parser.add_argument("--top", type=int, default=3,
                         help="How many notable posts to list in demo mode (default: 3).")
+    parser.add_argument("--html", metavar="PATH", default=None,
+                        help="Also write a self-contained HTML report of the brief to PATH.")
     return parser
 
 
@@ -50,12 +54,20 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         posts = filter_by_topic(load_posts(args.posts), args.topic)
+        brief_text = None
         if args.live:
-            print(summarize_with_grok(posts, args.topic, model=args.model))
+            brief_text = summarize_with_grok(posts, args.topic, model=args.model)
+            print(brief_text)
         else:
             if not args.demo:
                 print("(demo mode — pass --live with XAI_API_KEY set for a Grok-generated brief)\n")
             print(summarize_offline(posts, args.topic, top_n=args.top))
+        if args.html:
+            out = write_html_report(
+                posts, args.topic, args.html, top_n=args.top,
+                brief_text=brief_text,
+            )
+            print(f"\nHTML report written to {out}")
     except RadarError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
