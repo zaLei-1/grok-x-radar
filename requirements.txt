@@ -1,0 +1,3 @@
+# grok-x-radar has no third-party dependencies.
+# It uses only the Python 3.9+ standard library (urllib for the xAI API call),
+# so there is nothing to install. This file exists to make that explicit.
